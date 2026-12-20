@@ -235,8 +235,18 @@ async function postPRComment(
     comment: string,
     accessToken: string
 ): Promise<void> {
+    // Enforce GitHub "owner/repo" format to prevent untrusted path manipulation
+    const repoFullNamePattern = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+    if (!repoFullNamePattern.test(repoFullName)) {
+        throw new Error('Invalid repository full name format');
+    }
+
+    const [owner, repo] = repoFullName.split('/');
+    const safeOwner = encodeURIComponent(owner);
+    const safeRepo = encodeURIComponent(repo);
+
     const response = await fetch(
-        `https://api.github.com/repos/${repoFullName}/issues/${prNumber}/comments`,
+        `https://api.github.com/repos/${safeOwner}/${safeRepo}/issues/${prNumber}/comments`,
         {
             method: 'POST',
             headers: {
